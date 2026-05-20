@@ -46,6 +46,8 @@
     "pack:preload": "webpack --mode=production --config-node-env=production --config _scripts/webpack.preload.config.js",
     "pack:web": "webpack --mode=production --config-node-env=production --config _scripts/webpack.web.config.js",
     "pack:botGuardScript": "webpack --config _scripts/webpack.botGuardScript.config.js",
+    "build:homeserver": "webpack --mode=production --config-node-env=production --config _scripts/webpack.homeserver.config.js",
+    "start:server": "node src/server/index.js",
     "checkforbadtemplates": "node _scripts/findMissingTemplates.mjs",
     "ci": "pnpm install --frozen-lockfile"
   },
@@ -56,6 +58,7 @@
     "@fortawesome/free-solid-svg-icons": "^7.2.0",
     "@fortawesome/vue-fontawesome": "^3.2.0",
     "@seald-io/nedb": "^4.1.2",
+    "express": "^4.21.2",
     "autolinker": "^4.1.5",
     "bgutils-js": "^3.2.0",
     "dompurify": "^3.4.3",

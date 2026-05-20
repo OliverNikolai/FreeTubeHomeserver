@@ -18,6 +18,9 @@ if (process.env.IS_ELECTRON_MAIN) {
 
     return path
   }
+} else if (process.env.DATA_DIR) {
+  const { join } = require('path')
+  dbPath = (dbName) => join(process.env.DATA_DIR, `${dbName}.db`)
 } else {
   dbPath = (dbName) => `${dbName}.db`
 }

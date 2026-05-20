@@ -21,6 +21,40 @@ const TRACKING_PARAM_NAMES = [
 ]
 
 if (process.env.SUPPORTS_LOCAL_API) {
+  if (process.env.IS_HOMESERVER) {
+    // Route all youtubei.js HTTP calls through the server proxy (bypasses browser CORS)
+    Platform.shim.fetch = async (input, init) => {
+      const res = await fetch('/api/proxy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: input.toString(),
+          method: init?.method ?? 'GET',
+          headers: Object.fromEntries(new Headers(init?.headers ?? {}).entries()),
+          body: init?.body ?? null
+        })
+      })
+      const { status, headers, body } = await res.json()
+      return new Response(body, { status, headers })
+    }
+  }
+
+  // Sandboxed iframe for homeserver n/sig deciphering — mirrors Electron's sigFrame approach
+  let _homeserverSigFrame = null
+  const _getHomeserverSigFrame = () => {
+    if (!_homeserverSigFrame) {
+      _homeserverSigFrame = new Promise((resolve) => {
+        const frame = document.createElement('iframe')
+        frame.setAttribute('sandbox', 'allow-scripts')
+        frame.src = '/sig-frame.html'
+        frame.style.display = 'none'
+        frame.addEventListener('load', () => resolve(frame))
+        document.body.appendChild(frame)
+      })
+    }
+    return _homeserverSigFrame
+  }
+
   Platform.shim.eval = (data) => {
     return new Promise((resolve, reject) => {
       const code = data.output
@@ -52,6 +86,28 @@ if (process.env.SUPPORTS_LOCAL_API) {
 
         window.addEventListener('message', listener)
         iframe.contentWindow.postMessage(JSON.stringify({ id: messageId, code }), '*')
+      } else if (process.env.IS_HOMESERVER) {
+        _getHomeserverSigFrame().then((frame) => {
+          /** @param {MessageEvent} event */
+          const listener = (event) => {
+            if (event.source === frame.contentWindow && typeof event.data === 'string') {
+              const response = JSON.parse(event.data)
+
+              if (response.id === messageId) {
+                window.removeEventListener('message', listener)
+
+                if (response.error) {
+                  reject(new Error(response.error))
+                } else {
+                  resolve(response.result)
+                }
+              }
+            }
+          }
+
+          window.addEventListener('message', listener)
+          frame.contentWindow.postMessage(JSON.stringify({ id: messageId, code }), '*')
+        })
       } else {
         reject(new Error('Please setup the eval function for the n/sig deciphering'))
       }

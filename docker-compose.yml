@@ -1,0 +1,11 @@
+services:
+  freetube:
+    build: .
+    ports:
+      - "7278:7278"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - DATA_DIR=/app/data
+      - PORT=7278
+    restart: unless-stopped
